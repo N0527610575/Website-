@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>הזמנת חלקים ממחסן עגלות</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --warning: #f8961e;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --rounded: 12px;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Rubik', sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fb;
+            color: var(--dark);
+            direction: rtl;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 20px;
+            border-radius: var(--rounded);
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 15px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            color: var(--dark);
+            text-align: center;
+        }
+
+        h2 {
+            font-size: 22px;
+            margin: 20px 0;
+            color: var(--secondary);
+            text-align: center;
+        }
+
+        .cars-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .car-card, .submodel-card {
+            background: white;
+            border-radius: var(--rounded);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .car-card:hover, .submodel-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .car-image {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .car-title {
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .parts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .part-card {
+            background: white;
+            border-radius: var(--rounded);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s;
+        }
+
+        .part-image {
+            width: 100%;
+            height: 160px;
+            object-fit: contain;
+            margin-bottom: 15px;
+        }
+
+        .part-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+
+        .stock-info {
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .in-stock {
+            color: green;
+            font-weight: 500;
+        }
+
+        .out-of-stock {
+            color: var(--danger);
+            font-weight: 500;
+        }
+
+        .colors-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 15px 0;
+        }
+
+        .color-circle {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .color-circle:hover, .color-circle.selected {
+            transform: scale(1.1);
+            border-color: var(--dark);
+        }
+
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .quantity-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background-color: var(--primary);
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .quantity-btn:disabled {
+            background-color: var(--gray);
+            cursor: not-allowed;
+        }
+
+        .quantity-display {
+            font-size: 18px;
+            font-weight: 500;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .order-summary {
+            background: white;
+            border-radius: var(--rounded);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            margin-top: 30px;
+            position: sticky;
+            bottom: 20px;
+        }
+
+        .summary-title {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: var(--secondary);
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .summary-total {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            font-weight: bold;
+            font-size: 18px;
+            padding-top: 10px;
+            border-top: 2px solid #eee;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 16px;
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--secondary);
+        }
+
+        .btn-primary:disabled {
+            background-color: var(--gray);
+            cursor: not-allowed;
+        }
+
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            opacity: 0.9;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: var(--rounded);
+            width: 90%;
+            max-width: 500px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close {
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--gray);
+            font-size: 18px;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .cars-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+            
+            .parts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-shopping-cart"></i>
+                <span>הזמנת חלקים ממחסן עגלות</span>
+            </div>
+            <button class="back-btn" id="backBtn" style="display: none;">
+                <i class="fas fa-arrow-right"></i>
+                חזרה
+            </button>
+        </header>
+
+        <!-- מסך בחירת עגלה -->
+        <div class="screen active" id="carsScreen">
+            <h1>בחר סוג עגלה</h1>
+            <div class="cars-grid" id="carsGrid">
+                <div class="loading">טוען דגמי עגלות...</div>
+            </div>
+        </div>
+
+        <!-- מסך בחירת תת-דגם -->
+        <div class="screen" id="submodelsScreen">
+            <h1 id="submodelsTitle">בחר סוג עגלה</h1>
+            <div class="cars-grid" id="submodelsContainer">
+                <!-- תתי הדגמים יוטענו כאן -->
+            </div>
+        </div>
+
+        <!-- מסך בחירת חלקים -->
+        <div class="screen" id="partsScreen">
+            <h1 id="partsTitle">בחר חלקים להזמנה</h1>
+            <div class="parts-container" id="partsContainer">
+                <!-- החלקים יוטענו כאן -->
+            </div>
+
+            <div class="order-summary">
+                <div class="summary-title">סיכום הזמנה</div>
+                <div id="orderItems">
+                    <!-- פריטי ההזמנה יופיעו כאן -->
+                    <p class="text-center">לא נבחרו פריטים להזמנה</p>
+                </div>
+                <div class="summary-total">
+                    <span>סה"כ פריטים:</span>
+                    <span id="totalItems">0</span>
+                </div>
+                <button class="btn btn-primary" id="submitOrderBtn" disabled>
+                    <i class="fas fa-paper-plane"></i>
+                    שלח הזמנה
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- מודל הודעת אישור -->
+    <div class="modal" id="confirmationModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>הזמנה נשלחה</h3>
+                <span class="close" data-modal="confirmationModal">&times;</span>
+            </div>
+            <p id="confirmationMessage">הזמנתך נשלחה למחסן וממתינה לאישור.</p>
+            <button class="btn btn-success" id="confirmOkBtn">אישור</button>
+        </div>
+    </div>
+
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyB0mv5XLs4v9si2T5tNkBAY16-i8q0y0F0",
+            authDomain: "warehouseorders-7d6ec.firebaseapp.com",
+            projectId: "warehouseorders-7d6ec",
+            storageBucket: "warehouseorders-7d6ec.appspot.com",
+            messagingSenderId: "974811376247",
+            appId: "1:974811376247:web:118e2b0e7419a5c1d27472",
+            measurementId: "G-TKVX70EEG2"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // משתנים גלובליים
+        let currentCarId = null;
+        let currentCarName = null;
+        let currentSubmodelId = null;
+        let currentSubmodelName = null;
+        let selectedItems = {};
+        let selectedColors = {};
+
+        // טעינת דגמי העגלות
+        function loadCars() {
+            const carsGrid = document.getElementById('carsGrid');
+            carsGrid.innerHTML = '<div class="loading">טוען דגמי עגלות...</div>';
+            
+            db.collection("cars").get().then((querySnapshot) => {
+                carsGrid.innerHTML = '';
+                
+                if (querySnapshot.empty) {
+                    carsGrid.innerHTML = '<div class="loading">לא נמצאו דגמי עגלות</div>';
+                    return;
+                }
+                
+                querySnapshot.forEach((doc) => {
+                    const car = { id: doc.id, ...doc.data() };
+                    const carCard = document.createElement('div');
+                    carCard.className = 'car-card';
+                    carCard.innerHTML = `
+                        <img src="${car.image || 'https://via.placeholder.com/200x150?text=עגלה'}" alt="${car.name}" class="car-image">
+                        <div class="car-title">${car.name}</div>
+                    `;
+                    
+                    carCard.addEventListener('click', () => {
+                        selectCar(car.id, car.name);
+                    });
+                    
+                    carsGrid.appendChild(carCard);
+                });
+            }).catch((error) => {
+                console.error("Error loading cars: ", error);
+                carsGrid.innerHTML = '<div class="loading">שגיאה בטעינת הדגמים</div>';
+            });
+        }
+
+        // טעינת תתי דגמים
+        function loadSubmodels(carId, carName) {
+            const submodelsContainer = document.getElementById('submodelsContainer');
+            submodelsContainer.innerHTML = '<div class="loading">טוען סוגי עגלות...</div>';
+            
+            document.getElementById('submodelsTitle').textContent = `בחר סוג עגלה - ${carName}`;
+            
+            db.collection("submodels")
+                .where("carId", "==", carId)
+                .get()
+                .then((querySnapshot) => {
+                    submodelsContainer.innerHTML = '';
+                    
+                    if (querySnapshot.empty) {
+                        submodelsContainer.innerHTML = '<div class="loading">לא נמצאו סוגי עגלות</div>';
+                        return;
+                    }
+                    
+                    querySnapshot.forEach((doc) => {
+                        const submodel = { id: doc.id, ...doc.data() };
+                        const submodelCard = document.createElement('div');
+                        submodelCard.className = 'submodel-card';
+                        submodelCard.innerHTML = `
+                            <div class="car-title">${submodel.name}</div>
+                        `;
+                        
+                        submodelCard.addEventListener('click', () => {
+                            selectSubmodel(submodel.id, submodel.name);
+                        });
+                        
+                        submodelsContainer.appendChild(submodelCard);
+                    });
+                })
+                .catch((error) => {
+                    console.error("Error loading submodels: ", error);
+                    submodelsContainer.innerHTML = '<div class="loading">שגיאה בטעינת סוגי העגלות</div>';
+                });
+        }
+
+        // טעינת חלקים
+        function loadParts(submodelId, submodelName) {
+            const partsContainer = document.getElementById('partsContainer');
+            partsContainer.innerHTML = '<div class="loading">טוען חלקים...</div>';
+            
+            document.getElementById('partsTitle').textContent = `בחר חלקים להזמנה - ${currentCarName} - ${submodelName}`;
+            
+            db.collection("parts")
+                .where("submodelId", "==", submodelId)
+                .get()
+                .then((querySnapshot) => {
+                    partsContainer.innerHTML = '';
+                    
+                    if (querySnapshot.empty) {
+                        partsContainer.innerHTML = '<div class="loading">לא נמצאו חלקים</div>';
+                        return;
+                    }
+                    
+                    querySnapshot.forEach((doc) => {
+                        const part = { id: doc.id, ...doc.data() };
+                        const partCard = document.createElement('div');
+                        partCard.className = 'part-card';
+                        partCard.id = `part-${part.id}`;
+                        
+                        // בדיקת מלאי כולל
+                        const totalStock = part.colors ? 
+                            part.colors.reduce((sum, color) => sum + (color.quantity || 0), 0) : 0;
+                        
+                        // יצירת HTML לבחירת צבעים אם קיימים
+                        let colorsHtml = '';
+                        if (part.colors && part.colors.length > 0) {
+                            colorsHtml = `
+                                <div class="colors-container" id="colors-${part.id}">
+                                    ${part.colors.map((color, index) => `
+                                        <div class="color-circle" style="background-color: ${color.hex};" 
+                                             data-part-id="${part.id}" data-color-index="${index}" data-color-name="${color.name}">
+                                        </div>
+                                    `).join('')}
+                                </div>
+                                <div class="selected-color" id="selected-color-${part.id}" style="text-align: center; margin: 10px 0; display: none;">
+                                    צבע נבחר: <span id="color-name-${part.id}"></span>
+                                </div>
+                            `;
+                        }
+                        
+                        partCard.innerHTML = `
+                            <img src="${part.image || 'https://via.placeholder.com/300x160?text=חלק'}" alt="${part.name}" class="part-image">
+                            <div class="part-title">${part.name}</div>
+                            <div class="stock-info">
+                                ${totalStock > 0 ? 
+                                    `<span class="in-stock">זמין במלאי: ${totalStock}</span>` : 
+                                    `<span class="out-of-stock">אין במלאי</span>`
+                                }
+                            </div>
+                            ${colorsHtml}
+                            <div class="quantity-controls" id="controls-${part.id}" ${totalStock === 0 ? 'style="display: none;"' : ''}>
+                                <button class="quantity-btn decrease" data-part-id="${part.id}">-</button>
+                                <span class="quantity-display" id="quantity-${part.id}">0</span>
+                                <button class="quantity-btn increase" data-part-id="${part.id}">+</button>
+                            </div>
+                        `;
+                        
+                        partsContainer.appendChild(partCard);
+                        
+                        // הוספת מאזינים לאירועים
+                        if (totalStock > 0) {
+                            const increaseBtn = partCard.querySelector('.increase');
+                            const decreaseBtn = partCard.querySelector('.decrease');
+                            
+                            increaseBtn.addEventListener('click', () => {
+                                adjustQuantity(part.id, 1);
+                            });
+                            
+                            decreaseBtn.addEventListener('click', () => {
+                                adjustQuantity(part.id, -1);
+                            });
+                            
+                            // מאזינים לבחירת צבעים
+                            if (part.colors && part.colors.length > 0) {
+                                const colorCircles = partCard.querySelectorAll('.color-circle');
+                                colorCircles.forEach(circle => {
+                                    circle.addEventListener('click', (e) => {
+                                        selectColor(
+                                            e.target.dataset.partId, 
+                                            e.target.dataset.colorIndex, 
+                                            e.target.dataset.colorName
+                                        );
+                                    });
+                                });
+                            }
+                        }
+                    });
+                    
+                    updateOrderSummary();
+                })
+                .catch((error) => {
+                    console.error("Error loading parts: ", error);
+                    partsContainer.innerHTML = '<div class="loading">שגיאה בטעינת החלקים</div>';
+                });
+        }
+
+        // בחירת עגלה
+        function selectCar(carId, carName) {
+            currentCarId = carId;
+            currentCarName = carName;
+            showScreen('submodelsScreen');
+            loadSubmodels(carId, carName);
+            document.getElementById('backBtn').style.display = 'flex';
+        }
+
+        // בחירת תת-דגם
+        function selectSubmodel(submodelId, submodelName) {
+            currentSubmodelId = submodelId;
+            currentSubmodelName = submodelName;
+            showScreen('partsScreen');
+            loadParts(submodelId, submodelName);
+        }
+
+        // בחירת צבע
+        function selectColor(partId, colorIndex, colorName) {
+            // הסרת בחירה קודמת
+            const colorCircles = document.querySelectorAll(`#colors-${partId} .color-circle`);
+            colorCircles.forEach(circle => {
+                circle.classList.remove('selected');
+            });
+            
+            // סימון הצבע הנבחר
+            const selectedCircle = document.querySelector(`#colors-${partId} .color-circle[data-color-index="${colorIndex}"]`);
+            selectedCircle.classList.add('selected');
+            
+            // שמירת הצבע הנבחר
+            selectedColors[partId] = {
+                index: parseInt(colorIndex),
+                name: colorName,
+                hex: selectedCircle.style.backgroundColor
+            };
+            
+            // הצגת הצבע הנבחר
+            document.getElementById(`selected-color-${partId}`).style.display = 'block';
+            document.getElementById(`color-name-${partId}`).textContent = colorName;
+            
+            // אם יש כמות שנבחרה כבר, עדכון הסיכום
+            if (selectedItems[partId] && selectedItems[partId].quantity > 0) {
+                updateOrderSummary();
+            }
+        }
+
+        // התאמת כמות
+        function adjustQuantity(partId, change) {
+            // אם יש צבעים אך לא נבחר צבע
+            const partElement = document.getElementById(`part-${partId}`);
+            const colorsContainer = partElement.querySelector('.colors-container');
+            if (colorsContainer && !selectedColors[partId]) {
+                alert('יש לבחור צבע לפני קביעת הכמות');
+                return;
+            }
+            
+            // קבלת החלק מהמסד
+            db.collection("parts").doc(partId).get().then((doc) => {
+                if (doc.exists) {
+                    const part = doc.data();
+                    const currentQuantity = selectedItems[partId] ? selectedItems[partId].quantity : 0;
+                    let newQuantity = currentQuantity + change;
+                    
+                    // בדיקת מלאי
+                    let availableStock = 0;
+                    if (part.colors && part.colors.length > 0 && selectedColors[partId]) {
+                        const colorIndex = selectedColors[partId].index;
+                        availableStock = part.colors[colorIndex].quantity || 0;
+                    } else {
+                        availableStock = part.colors ? 
+                            part.colors.reduce((sum, color) => sum + (color.quantity || 0), 0) : 0;
+                    }
+                    
+                    // הגבלת הכמות למלאי הזמין
+                    if (newQuantity > availableStock) {
+                        newQuantity = availableStock;
+                        alert(`אין מספיק פריטים במלאי. הכמות המרבית היא ${availableStock}`);
+                    }
+                    
+                    // מניעת כמות שלילית
+                    if (newQuantity < 0) newQuantity = 0;
+                    
+                    // עדכון הכמות
+                    if (newQuantity === 0) {
+                        // הסרה מההזמנה
+                        if (selectedItems[partId]) {
+                            delete selectedItems[partId];
+                            if (selectedColors[partId]) delete selectedColors[partId];
+                        }
+                    } else {
+                        // עדכון או הוספה להזמנה
+                        selectedItems[partId] = {
+                            name: part.name,
+                            quantity: newQuantity,
+                            color: selectedColors[partId] ? selectedColors[partId].name : null
+                        };
+                    }
+                    
+                    // עדכון התצוגה
+                    document.getElementById(`quantity-${partId}`).textContent = newQuantity;
+                    updateOrderSummary();
+                }
+            });
+        }
+
+        // עדכון סיכום ההזמנה
+        function updateOrderSummary() {
+            const orderItems = document.getElementById('orderItems');
+            const totalItemsElement = document.getElementById('totalItems');
+            const submitButton = document.getElementById('submitOrderBtn');
+            
+            let totalItems = 0;
+            let itemsHtml = '';
+            
+            for (const partId in selectedItems) {
+                const item = selectedItems[partId];
+                totalItems += item.quantity;
+                
+                itemsHtml += `
+                    <div class="summary-item">
+                        <span>${item.name} ${item.color ? `(${item.color})` : ''}</span>
+                        <span>${item.quantity}</span>
+                    </div>
+                `;
+            }
+            
+            if (totalItems > 0) {
+                orderItems.innerHTML = itemsHtml;
+                submitButton.disabled = false;
+            } else {
+                orderItems.innerHTML = '<p class="text-center">לא נבחרו פריטים להזמנה</p>';
+                submitButton.disabled = true;
+            }
+            
+            totalItemsElement.textContent = totalItems;
+        }
+
+        // שליחת ההזמנה
+        function submitOrder() {
+            if (Object.keys(selectedItems).length === 0) {
+                alert('לא נבחרו פריטים להזמנה');
+                return;
+            }
+            
+            const orderData = {
+                carId: currentCarId,
+                carName: currentCarName,
+                submodelId: currentSubmodelId,
+                submodelName: currentSubmodelName,
+                items: selectedItems,
+                status: 'pending',
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            
+            db.collection("orders").add(orderData)
+                .then((docRef) => {
+                    // איפוס ההזמנה
+                    selectedItems = {};
+                    selectedColors = {};
+                    
+                    // הצגת הודעת הצלחה
+                    document.getElementById('confirmationMessage').textContent = 
+                        'הזמנתך נשלחה למחסן וממתינה לאישור. מספר ההזמנה: ' + docRef.id;
+                    document.getElementById('confirmationModal').style.display = 'flex';
+                })
+                .catch((error) => {
+                    console.error("Error submitting order: ", error);
+                    alert('אירעה שגיאה בשליחת ההזמנה. נסה שוב.');
+                });
+        }
+
+        // מעבר בין מסכים
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        // אתחול האתר
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCars();
+            
+            // כפתור חזרה
+            document.getElementById('backBtn').addEventListener('click', () => {
+                if (document.getElementById('partsScreen').classList.contains('active')) {
+                    // חזרה לתתי הדגמים
+                    showScreen('submodelsScreen');
+                } else if (document.getElementById('submodelsScreen').classList.contains('active')) {
+                    // חזרה לעגלות
+                    showScreen('carsScreen');
+                    document.getElementById('backBtn').style.display = 'none';
+                }
+            });
+            
+            // שליחת ההזמנה
+            document.getElementById('submitOrderBtn').addEventListener('click', submitOrder);
+            
+            // סגירת מודלים
+            document.querySelectorAll('.close').forEach(closeBtn => {
+                closeBtn.addEventListener('click', (e) => {
+                    const targetModal = e.target.dataset.modal;
+                    document.getElementById(targetModal).style.display = 'none';
+                });
+            });
+            
+            // אישור במודל
+            document.getElementById('confirmOkBtn').addEventListener('click', () => {
+                document.getElementById('confirmationModal').style.display = 'none';
+                // חזרה לתחילת התהליך
+                showScreen('carsScreen');
+                document.getElementById('backBtn').style.display = 'none';
+            });
+        });
+    </script>
+</body>
+</html>
